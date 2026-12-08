@@ -1,62 +1,64 @@
-# Projet 9 : Modélisez une infrastructure dans le cloud - InduTechData
+# InduTechData — Architecture Cloud Hybride AWS & Pipeline Streaming (Redpanda / PySpark)
 
-## 📝 Description du Projet
-Ce projet vise à moderniser la gestion des données de l'entreprise fictive InduTechData en modélisant une infrastructure hybride (On-Premise vers Cloud AWS). 
-Il se divise en deux grandes parties :
-1. **L'architecture théorique :** Conception d'un schéma d'infrastructure hybride et évaluation détaillée de la compatibilité technique et financière (sécurité, coûts, interopérabilité).
-2. **Le Proof of Concept (POC) :** Simulation technique d'un système de gestion de tickets clients en temps réel, en utilisant Redpanda et PySpark sur un environnement entièrement conteneurisé.
+## 1. Présentation du Cas Métier
 
-## 🔗 Code Source et Dépôt
-L'intégralité du code source de ce projet est versionnée et centralisée sur GitHub :
-👉 [Consulter le dépôt GitHub du projet](https://github.com/mahmoudaminfr-dotcom/OC-Projet-9-Streaming)
+Ce projet accompagne la modernisation du système d'information industriel **InduTechData** vers une architecture Cloud hybride (On-Premise vers AWS) et s'articule autour de deux volets complémentaires :
+1. **Architecture Cloud Hybride :** Conception du schéma cible (Data Lake Amazon S3, Redshift, EventBridge, Lambda, réplication CDC et chiffrement TLS) accompagnée d'une étude de compatibilité technique et de chiffrage financier AWS.
+2. **Prototype Streaming Temps Réel :** Pipeline entièrement conteneurisé de traitement en continu de tickets de support client associant un producteur Python, **Redpanda** (protocole Kafka) et **PySpark Structured Streaming**.
 
-## 🏗️ Architecture et Flux de Données (POC)
-Le diagramme Mermaid suivant illustre l'architecture et les flux du pipeline ETL mis en place spécifiquement pour le traitement des tickets clients (Exercice 2) :
+## 2. Dépôt Source
+
+L'intégralité du code, des schémas d'architecture et des métriques est versionnée dans ce dépôt :
+- [https://github.com/mahmoudaminfr-dotcom/indutechdata-hybrid-cloud-streaming](https://github.com/mahmoudaminfr-dotcom/indutechdata-hybrid-cloud-streaming)
+
+## 3. Architecture et Flux du Pipeline Streaming
+
+Le diagramme suivant illustre les flux temps réel mis en place pour l'ingestion et l'agrégation continue des tickets clients :
 
 ```mermaid
 graph TD
-A[Script: producer.py<br>Conteneur: python_producer] -->|Produit des tickets| B(Broker: Redpanda<br>Topic: client_tickets)
-B -->|Consomme les données Streaming| C{Script: spark_processor.py<br>Conteneur: pyspark_processor}
-C -->|Exporte les tickets enrichis| D[(Chemin: /spark_etl/output/tickets_parquet/)]
-C -->|Exporte le comptage par équipe| E[(Chemin: /spark_etl/output/team_counts.csv)]
+    A[Script: producer.py<br>Conteneur: python_producer] -->|Produit des tickets JSON| B(Broker: Redpanda<br>Topic: client_tickets)
+    B -->|Consomme le flux Streaming| C{Script: spark_processor.py<br>Conteneur: pyspark_processor}
+    C -->|Exporte les tickets qualifiés| D[(Chemin: /spark_etl/output/tickets_parquet/)]
+    C -->|Exporte le comptage par équipe| E[(Chemin: /spark_etl/output/team_counts.csv)]
 ```
 
-## 🚀 Prérequis
-Pour exécuter le POC en local, les outils suivants sont requis :
-- Docker
-- Docker Compose
+## 4. Prérequis & Démarrage Rapide
 
-## 🛠️ Installation et Démarrage
-L'application est fonctionnelle et l'ensemble du pipeline ETL est automatisé grâce à Docker Compose. Les données de Redpanda sont persistées via un volume Docker.
+Prérequis : **Docker** et **Docker Compose**.
 
-1. Décompressez l'archive du projet et ouvrez un terminal à la racine du dossier.
-2. Lancez la commande suivante pour construire les images et démarrer les conteneurs en arrière-plan :
+L'ensemble du pipeline streaming est automatisé sous Docker Compose, avec persistance des messages Redpanda sur volume dédié :
+
+1. Clonez le dépôt et ouvrez un terminal à la racine du répertoire :
    ```bash
-   docker-compose up --build -d
+   git clone [https://github.com/mahmoudaminfr-dotcom/indutechdata-hybrid-cloud-streaming.git](https://github.com/mahmoudaminfr-dotcom/indutechdata-hybrid-cloud-streaming.git)
+   cd indutechdata-hybrid-cloud-streaming
    ```
-3. Suivez l'exécution du traitement ETL en consultant les logs :
+2. Construisez les images et démarrez les conteneurs en arrière-plan :
    ```bash
-   docker-compose logs -f spark_etl
+   docker compose up --build -d
    ```
-4. Pour arrêter l'infrastructure proprement :
+3. Suivez l'exécution du processeur PySpark Structured Streaming dans les journaux :
    ```bash
-   docker-compose down
+   docker compose logs -f spark_etl
+   ```
+4. Pour arrêter proprement l'infrastructure :
+   ```bash
+   docker compose down
    ```
 
-## 🖥️ Interfaces Web de Supervision
-Une fois l'infrastructure démarrée, vous pouvez suivre le traitement des données en direct via votre navigateur :
-- **Redpanda Console :** [http://localhost:8080](http://localhost:8080) (Supervision du broker et des messages entrants).
-- **Spark UI :** [http://localhost:4040](http://localhost:4040) (Onglet *Streaming* pour surveiller les micro-lots de traitement ETL).
+## 5. Interfaces Web de Supervision Locale
 
-## 📁 Structure du Projet
-L'archive contient l'ensemble du code source organisé de la manière suivante :
+Lorsque les conteneurs sont actifs :
+- **Redpanda Console :** `http://localhost:8080` (supervision du broker et inspection du topic `client_tickets`).
+- **Spark UI :** `http://localhost:4040` (onglet *Streaming* pour contrôler la latence des micro-lots).
 
-- `Mahmoud_Amin_1_Schéma_de_linfrastructure_hybride_102026.png` : Le schéma de l'infrastructure hybride (Exercice 1).
-- `Mahmoud_Amin_2_evaluation_compatibilite_102026.docx` : Le document d'évaluation de compatibilité et des coûts.
-- `/producer` : Contient le script Python générant des tickets aléatoires, ainsi que son `Dockerfile` dédié.
-- `/spark_etl` : Contient le script PySpark permettant de lire, transformer et exporter les données, avec son `Dockerfile`.
-- `docker-compose.yml` : Fichier orchestrant les services Redpanda, le générateur Python et le traitement ETL PySpark.
+## 6. Structure du Dépôt & Preuves Livrées
 
-## 🎥 Démonstration vidéo du POC
-Une courte vidéo de démonstration complète de l'infrastructure de streaming (ingestion via Redpanda et traitement en temps réel avec PySpark) est disponible. Le suivi de cette vidéo permet de comprendre les flux et d'utiliser le programme correctement :
-👉 [Voir la vidéo de démonstration sur Loom](https://www.loom.com/share/bf16e1ad530b462293830ad32bc8ef4d)
+- `Mahmoud_Amin_1_Schéma de l’infrastructure hybride_102026.png` : Schéma complet de l'infrastructure Cloud hybride On-Premise vers AWS.
+- `Mahmoud_Amin_2_evaluation_compatibilite_102026.docx` : Étude d'architecture, sécurité, interopérabilité et arbitrages techniques.
+- `metrique AWS.xlsx` : Modèle de dimensionnement et d'estimation des coûts Cloud AWS.
+- `Mahmoud_Amin_3_Démo streaming données Redpanda et Spark_102026.mp4` : Capture vidéo complète de l'exécution du pipeline Redpanda & PySpark.
+- `producer/` : Générateur événementiel Python de tickets clients et son `Dockerfile`.
+- `spark_etl/` : Job PySpark Structured Streaming (`spark_processor.py`, exports Parquet et CSV) et son `Dockerfile`.
+- `docker-compose.yml` : Orchestration locale des conteneurs Redpanda, producteur Python et moteur PySpark.
